@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>لوحة المتابعة — برنامج وورد</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=11261759">
+<link rel="stylesheet" href="css/app.css?v=12011857">
 <style>
 body{overflow:auto;height:auto;min-height:100vh}
 .atop{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--side);color:#fff;position:sticky;top:0;z-index:5}
@@ -54,8 +54,8 @@ table.mini{font-size:13px}table.mini th{position:static}table.mini tr.r2 td:nth-
 <div class="atop"><span class="logo">W</span><b>لوحة المتابعة</b><span class="sp"></span><span id="who" class="muted" style="color:#93a2ba"></span><a href="index.html">فتح الموقع</a><button id="out">خروج</button></div>
 <div class="atabs" id="atabs"><button data-v="track" class="on">📊 المتابعة</button><button data-v="unlock">🔓 فتح الدروس</button><button data-v="students">👩‍🎓 الطلاب</button><button data-v="sections">🏫 الشعب</button></div>
 <div class="wrap" id="view"></div>
-<script src="js/config.js?v=11261759"></script>
-<script src="js/topics-meta.js?v=11261759"></script>
+<script src="js/config.js?v=12011857"></script>
+<script src="js/topics-meta.js?v=12011857"></script>
 <script>
 const inSec=(st,id)=>st.section_id===id||(st.extra||[]).includes(id);
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const T=(window.ONLY_TOPICS?window.TOPICS_META.filter(t=>ONLY_TOPICS.includes(t.id)):window.TOPICS_META);
@@ -96,10 +96,11 @@ function render(){const v=$('#view');renderWho();
     $$('[data-mv]').forEach(s=>s.onchange=async()=>{if(ok(await sb.from('students').update({section_id:s.value}).eq('email',s.dataset.mv)))load()});
     $$('[data-rm]').forEach(b=>b.onclick=async()=>{if(confirm('حذف الطالب/ة؟')&&ok(await sb.from('students').delete().eq('email',b.dataset.rm)))load()});return}
   if(view==='unlock'){const s=SEC.find(x=>x.id===selSec)||SEC[0];const un=s.unlocked||[];
-    v.innerHTML=`<div class="card"><h2>فتح الدروس</h2><div class="row">الشعبة: ${secSel('sec')}<button class="btn g" id="cpy">تطبيق نفس الإعداد على كل الشعب</button></div><p class="muted">فتح الموضوع بعد شرحه في المحاضرة. يظهر للطلاب خلال لحظات.</p>
+    v.innerHTML=`<div class="card"><h2>فتح الدروس</h2><div class="row">الشعبة: ${secSel('sec')}<button class="btn g" id="cpy">تطبيق نفس الإعداد على كل الشعب</button><button class="btn" id="openAll">🔓 فتح كل الدروس لكل الشعب</button></div><p class="muted">فتح الموضوع بعد شرحه في المحاضرة. يظهر للطلاب خلال لحظات.</p>
      ${T.map((t,i)=>`<div class="tgl"><div><b>${i+1}. ${t.title}</b><div class="muted">${t.learn.length} درس · ${t.tasks.length} تحدٍّ</div></div><label class="sw2"><input type="checkbox" data-u="${t.id}" ${un.includes(t.id)?'checked':''}><span></span></label></div>`).join('')}</div>`;
     $('#sec').onchange=e=>{selSec=e.target.value;render()};
     $$('[data-u]').forEach(c=>c.onchange=async()=>{const set=new Set(un);c.checked?set.add(c.dataset.u):set.delete(c.dataset.u);if(ok(await sb.from('sections').update({unlocked:[...set]}).eq('id',s.id)))load()});
+    $('#openAll').onclick=async()=>{if(!confirm('فتح كل الدروس لكل الشعب؟'))return;const all=T.map(t=>t.id);for(const x of SEC)await sb.from('sections').update({unlocked:all}).eq('id',x.id);load()};
     $('#cpy').onclick=async()=>{if(!confirm('نسخ الدروس المفتوحة لهذه الشعبة إلى كل الشعب؟'))return;for(const x of SEC)await sb.from('sections').update({unlocked:un}).eq('id',x.id);load()};return}
   if(view==='track')renderTrack(v);
 }
