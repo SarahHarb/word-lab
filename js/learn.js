@@ -122,7 +122,7 @@ document.addEventListener('mousedown',hideTip,true);
 ['click','change'].forEach(ev=>document.addEventListener(ev,e=>{const f=CO.item&&CO.item.final;if(!f||!e.target.closest)return;if(e.target.closest(f))setTimeout(()=>{if(CO.mode==='try'||CO.mode==='free'||CO.mode==='demo')CO.hit=true},40)},true));
 /* nav */
 let openTopic=null;const secOpen={},grpOpen={};
-const TOPIC_FILES={t5:[['files/tables-exercises.docx','تمارين الجداول.docx']],t10:[['files/pictures-exercises.docx','تمارين الصور.docx']],t4:[['files/shapes-exercises.docx','تمارين الأشكال.docx']],t11:[['files/wordart-exercises.docx','تمارين WordArt.docx']]};
+const TOPIC_FILES={x1:[['files/excel-exercises.xlsx','تمارين Excel.xlsx']],t5:[['files/tables-exercises.docx','تمارين الجداول.docx']],t10:[['files/pictures-exercises.docx','تمارين الصور.docx']],t4:[['files/shapes-exercises.docx','تمارين الأشكال.docx']],t11:[['files/wordart-exercises.docx','تمارين WordArt.docx']]};
 function renderNav2(){
   const all=allUnits();let d=0,t=0;all.forEach(u=>L(u).forEach(l=>{t++;if(isDone(u,l))d++}));
   $('#sprog').innerHTML=`<div class="pt"><span>التقدّم</span><b>${d} / ${t}</b></div><div class="bar"><i style="width:${t?d/t*100:0}%"></i></div>`;
@@ -132,7 +132,7 @@ function renderNav2(){
     const sec=(k,title,arr)=>{if(!arr.length)return '';const id=u.id+k;const has=arr.includes(CO.item)&&CO.unit===u;if(secOpen[id]==null)secOpen[id]=has||k==='l';const o=secOpen[id];const sd=arr.filter(l=>isDone(u,l)).length;
       return `<div class="sec ${o?'open':''}"><button class="sh" data-s="${id}"><span class="chev">‹</span>${title}<small>${sd}/${arr.length}</small></button>${o?`<div class="sl">${arr.map((l,k)=>{const i=ls.indexOf(l);let gh='';if(l.g&&(k===0||arr[k-1].g!==l.g)){const gid=u.id+'|'+l.g;const ga=arr.filter(x=>x.g===l.g);const gdn=ga.filter(x=>isDone(u,x)).length;if(grpOpen[gid]==null)grpOpen[gid]=(CO.unit===u&&ga.includes(CO.item))||(CO.unit!==u&&ga.some(x=>!isDone(u,x))&&!arr.slice(0,k).some(x=>!isDone(u,x)));gh=`<button class="lg lgb ${grpOpen[gid]?'open':''}" data-g="${gid}"><span class="chev">‹</span><span class="lgt">${l.g}</span><small>${gdn}/${ga.length}</small></button>${grpOpen[gid]&&l.gd?`<div class="lgd">${l.gd}</div>`:''}`}if(l.g&&!grpOpen[u.id+'|'+l.g])return gh;return gh+`<button class="lrow ${CO.unit===u&&CO.item===l?'on':''} ${isDone(u,l)?'done':''}" data-u="${u.id}" data-i="${i}"><span class="st">${isDone(u,l)?'✓':''}</span><span class="lt">${l.t}</span>${tag(l)}</button>`}).join('')}</div>`:''}</div>`};
     return `<div class="topic ${op?'open':''} ${CO.unit===u?'cur':''}"><button class="th" data-t="${u.id}"><span class="tic">${icon(u.icon,22)}</span><span class="tt"><b>${u.title}</b><small>${u.sub}</small></span><span class="tc">${dn}/${ls.length}</span><span class="chev">‹</span></button>
-      ${op?`<div class="tbody">${(TOPIC_FILES[u.id]||[]).map(f=>`<a class="tfile" href="${f[0]}" download="${f[1]}"><span class="fi">W</span><span><b>${f[1].replace('.docx','')}</b><small>ملف Word للتحميل</small></span><span class="dl">⬇</span></a>`).join('')}${sec('l',u.learnTitle||'تعلّم',ls.filter(l=>l.key[0]==='l'&&!l.proj))}${sec('t','تحدَّ نفسك',ls.filter(l=>l.key[0]!=='l'))}</div>`:''}</div>`}).join('');
+      ${op?`<div class="tbody">${(TOPIC_FILES[u.id]||[]).map(f=>`<a class="tfile" href="${f[0]}" download="${f[1]}">${/\.xlsx$/.test(f[0])?'<span class="fi" style="background:#217346">X</span>':'<span class="fi">W</span>'}<span><b>${f[1].replace(/\.(docx|xlsx)$/,'')}</b><small>${/\.xlsx$/.test(f[0])?'ملف Excel للتحميل':'ملف Word للتحميل'}</small></span><span class="dl">⬇</span></a>`).join('')}${sec('l',u.learnTitle||'تعلّم',ls.filter(l=>l.key[0]==='l'&&!l.proj))}${sec('t','تحدَّ نفسك',ls.filter(l=>l.key[0]!=='l'))}</div>`:''}</div>`}).join('');
   $('#wsBtn').onclick=()=>{openWorkspace();document.body.classList.remove('drawer')};
   $$('#topics [data-t]').forEach(b=>b.onclick=()=>{const u=all.find(x=>x.id===b.dataset.t);openTopic=openTopic===u?null:u;renderNav2()});
   $$('#topics [data-s]').forEach(b=>b.onclick=()=>{secOpen[b.dataset.s]=!secOpen[b.dataset.s];renderNav2()});
@@ -208,7 +208,7 @@ function openWorkspace(){hideRef();CO.ws=true;CO.mode='free';CO.unit=null;CO.ite
 SIM.on('change',()=>{if(!CO.ws||S.app!=='doc')return;clearTimeout(wsT);wsT=setTimeout(()=>{try{localStorage.setItem(PKEY+'-ws',JSON.stringify(docData()))}catch(e){}},800)});
 function initApp(){
   if(window.ONLY_TOPICS){const keep=TOPICS.filter(t=>ONLY_TOPICS.includes(t.id));if(keep.length)TOPICS.splice(0,TOPICS.length,...keep)}
-  TOPICS.forEach((t,i)=>{t.num=String(i+1)});
+  {const n={};TOPICS.forEach(t=>{const k=t.prog||'word';n[k]=(n[k]||0)+1;t.num=String(n[k])})}
   /* الجداول: تجميع المهام حسب الفكرة (الحدود معًا…) */
   {const t5=TOPICS.find(t=>t.id==='t5');if(t5){const G=[['إنشاء الجدول والتحديد','',['l0','l1','l2']],['الصفوف والأعمدة والفرز','',['l3','l4','l5']],['دمج الخلايا وتقسيمها','',['l6','l7']],['حجم الصفوف والأعمدة','',['l8']],['النص داخل الجدول','محاذاة الكتابة داخل الخلية واتجاهها.',['l9']],['أنماط الجداول','',['l10']],['التظليل والنقش','',['l11']],
      ['🖊️ الحدود','نفس الفكرة بتطبيقات مختلفة: اختيار القلم (النمط، السُّمك، اللون) ثم تطبيقه على الحدود المطلوبة.',['l12','l13','l14','l15','l16','l17']],['تقسيم الجدول وتحويله','',['l18']]];
