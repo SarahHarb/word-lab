@@ -147,7 +147,7 @@ function ribbonHTML(){return {
 const MENUS={
  paste:[['p:paste','لصق'],['p:values','لصق القيم فقط'],['p:transpose','تبديل الصفوف والأعمدة'],'-',['p:special','لصق خاص…']],
  borders:[['b:all','كل الحدود'],['b:out','حدود خارجية'],['b:thick','حد خارجي سميك'],['b:bottom','حد سفلي'],['b:none','بلا حدود']],
- cond:[['c:gt','قواعد تمييز الخلايا ← أكبر من…'],['c:lt','قواعد تمييز الخلايا ← أصغر من…'],['c:bt','قواعد تمييز الخلايا ← بين…'],['c:eq','قواعد تمييز الخلايا ← يساوي…'],'-',['c:top','قواعد أعلى/أدنى ← أعلى 10 عناصر…'],'-',['c:bar','أشرطة البيانات'],['c:scale','تدرّجات الألوان'],['c:icons','مجموعات الأيقونات'],'-',['c:clear','مسح القواعد من الخلايا المحددة']],
+ cond:[['c:gt','قواعد تمييز الخلايا ← أكبر من…'],['c:lt','قواعد تمييز الخلايا ← أصغر من…'],['c:bt','قواعد تمييز الخلايا ← بين…'],['c:eq','قواعد تمييز الخلايا ← يساوي…'],'-',['c:top','قواعد أعلى/أدنى ← أعلى 10 عناصر…'],'-',['c:bar','أشرطة البيانات'],['c:scale','تدرّجات الألوان'],['c:icons','مجموعات الأيقونات'],'-',['c:clear','مسح القواعد ← من الخلايا المحددة'],['c:clearAll','مسح القواعد ← من الورقة بأكملها']],
  insert:[['i:cells','إدراج خلايا…'],['i:row','إدراج صفوف ورقة'],['i:col','إدراج أعمدة ورقة'],['i:sheet','إدراج ورقة']],
  delete:[['d:cells','حذف خلايا…'],['d:row','حذف صفوف ورقة'],['d:col','حذف أعمدة ورقة'],['d:sheet','حذف ورقة']],
  format:[['f:rowH','ارتفاع الصف…'],['f:rowAuto','احتواء تلقائي لارتفاع الصف'],['f:colW','عرض العمود…'],['f:colAuto','احتواء تلقائي لعرض العمود'],'-',['f:hideR','إخفاء الصفوف'],['f:hideC','إخفاء الأعمدة'],['f:showR','إظهار الصفوف'],['f:showC','إظهار الأعمدة'],'-',['f:rename','إعادة تسمية الورقة'],['f:tabColor','لون علامة التبويب ▸'],['f:cells','تنسيق الخلايا…']],
@@ -324,7 +324,7 @@ OP.moveSheet=(i,to)=>{mut(()=>{const [s]=XL.wb.sheets.splice(i,1);XL.wb.sheets.s
 OP.goSheet=i=>{XL.wb.cur=i;XL.sel={c1:1,r1:1,c2:1,r2:1};XL.act=[1,1];XL.chartSel=null;render();act('goSheet:'+XL.wb.sheets[i].name);SIM.emit('change')};
 // cond fmt / validation
 OP.cfAdd=rule=>{mut(()=>SH().cf.push({rng:RS(XL.sel),...rule}));act('cf:'+rule.type)};
-OP.cfClear=()=>{const g=XL.sel;mut(()=>{SH().cf=SH().cf.filter(x=>{const r=RG(x.rng);return !(r.c1>=g.c1&&r.c2<=g.c2&&r.r1>=g.r1&&r.r2<=g.r2)})});act('cfClear')};
+OP.cfClear=()=>{const g=XL.sel;mut(()=>{SH().cf=SH().cf.filter(x=>{const r=RG(x.rng);return !(r.c1<=g.c2&&r.c2>=g.c1&&r.r1<=g.r2&&r.r2>=g.r1)})});act('cfClear')};
 OP.dvSet=d=>{const g=RS(XL.sel);mut(()=>{SH().dv=SH().dv.filter(x=>x.rng!==g);if(d)SH().dv.push({rng:g,...d})});act('dv:'+(d?d.type:'none'))};
 OP.circle=on=>{mut(()=>{SH().circles=on});act(on?'circle':'uncircle')};
 // sort / filter
@@ -471,7 +471,7 @@ function doCmd(k){closeMenu();const [a,b,c]=k.split(':');
   if(a==='r'){OP.rot(+b);return}
   if(a==='b'){OP.borders(b);return}if(a==='fill'){if(b==='more')moreColor(c2=>OP.fill(c2));else OP.fill(k.slice(5));return}if(a==='fcolor'){if(b==='more')moreColor(c2=>OP.fcolor(c2));else OP.fcolor(k.slice(7));return}
   if(a==='tab'){OP.tabColor(k.slice(4),XL.ctxTabI);XL.ctxTabI=null;return}
-  if(a==='c'){if(['gt','lt','eq','bt','top'].includes(b))cfDlg(b);else if(b==='clear')OP.cfClear();else OP.cfAdd({type:b});return}
+  if(a==='c'){if(['gt','lt','eq','bt','top'].includes(b))cfDlg(b);else if(b==='clear')OP.cfClear();else if(b==='clearAll'){mut(()=>{SH().cf=[]});act('cfClearAll')}else OP.cfAdd({type:b});return}
   if(a==='i'){if(b==='row')OP.insRow();else if(b==='col')OP.insCol();else if(b==='sheet')OP.addSheet();else dialog({title:'إدراج',w:300,body:'<label class="xrowd"><input type="radio" name="ic" value="row" checked> صف بأكمله</label><label class="xrowd"><input type="radio" name="ic" value="col"> عمود بأكمله</label>',buttons:[{label:'موافق',pri:1,act:d=>{d.querySelector('[name=ic]:checked').value==='row'?OP.insRow():OP.insCol()}},{label:'إلغاء'}]});return}
   if(a==='d'){if(b==='row')OP.delRow();else if(b==='col')OP.delCol();else if(b==='sheet')OP.delSheet();else dialog({title:'حذف',w:300,body:'<label class="xrowd"><input type="radio" name="ic" value="row" checked> صف بأكمله</label><label class="xrowd"><input type="radio" name="ic" value="col"> عمود بأكمله</label>',buttons:[{label:'موافق',pri:1,act:d=>{d.querySelector('[name=ic]:checked').value==='row'?OP.delRow():OP.delCol()}},{label:'إلغاء'}]});return}
   if(a==='f'){const F={rowH:()=>promptDlg('ارتفاع الصف','ارتفاع الصف:',Math.round(rowHpx(XL.sel.r1)/1.33),v=>OP.rowH(+v)),colW:()=>promptDlg('عرض العمود','عرض العمود:',Math.round((colWpx(XL.sel.c1)-5)/7.5),v=>OP.colW(+v)),rowAuto:OP.rowAuto,colAuto:()=>OP.colAuto(),hideR:OP.hideR,hideC:OP.hideC,showR:OP.showR,showC:OP.showC,
