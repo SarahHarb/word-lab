@@ -95,7 +95,6 @@ const X1T=[
  {t:'تطبيق: مصنف جديد ومربع الاسم والحفظ',kind:'do',setup:SU([],{file:'مصنف1'}),reqs:[
   RQ('اسمك في D4',()=>!!XL.cell('D4')&&String(v('D4')).length>1,TD('D4'),'مربع الاسم ← D4 ← Enter ← كتابة الاسم',[S_(XH('namebox'),'مربع الاسم ← D4',()=>covers('D4'),()=>XL.select('D4')),TYPE('D4','سارة حرب','كتابة الاسم')]),
   RQ('الرقم الجامعي في K20',()=>!!XL.cell('K20'),XH('namebox'),'مربع الاسم ← K20 ← Enter ← كتابة الرقم',[S_(XH('namebox'),'مربع الاسم ← K20',()=>covers('K20'),()=>XL.select('K20')),TYPE('K20','246049','كتابة الرقم')]),
-  RQ('«طباعة سريعة» في شريط الوصول السريع',()=>!!XL.qat.qprint,XH('qcust'),'السهم ▾ في شريط الوصول السريع ← طباعة سريعة',[BTN('qcust','▾'),S_(XH('qadd-print'),'«طباعة سريعة»',no)]),
   RQ('حُفظ باسمك',()=>lg('save:')&&XL.file.where,q('#xtabs [data-xt="file"]'),'ملف ← حفظ باسم ← الاسم ← حفظ',[S_(XH('qsave'),'زر الحفظ',no,()=>XL.dlg.save()),SETV('#xsn','SaraHarb_246049','الاسم'),DLG('.df .pri','حفظ')]),
   RQ('نسخة PDF',()=>lg('savePdf'),q('#xtabs [data-xt="file"]'),'F12 ← حفظ بنوع: PDF ← حفظ',[S_(XH('namebox'),'F12',no,()=>XL.dlg.save()),SETV('#xst','pdf','PDF'),DLG('.df .pri','حفظ')])]},
  {t:'تطبيق: الحافظة',kind:'do',setup:SU([['A1',D1,1]]),reqs:[
