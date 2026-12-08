@@ -94,7 +94,15 @@ function cfStyle(a,c,r){const sh=SH();const out={};const v=val(a);sh.cf.forEach(
   let ok=false;const x=rule.val;if(rule.type==='gt')ok=typeof v==='number'&&v>+x;if(rule.type==='lt')ok=typeof v==='number'&&v<+x;if(rule.type==='eq')ok=String(v)===String(x)||(typeof v==='number'&&v===+x);if(rule.type==='bt')ok=typeof v==='number'&&v>=+x&&v<=+rule.val2;
   if(ok){if(rule.fill)out.fill=rule.fill;if(rule.col)out.col=rule.col}});return out}
 function dvOf(a){const [c,r]=PA(a);return SH().dv.find(d=>inG(RG(d.rng),c,r))}
-function dvOk(d,v){if(!d||v==null||v==='')return true;if(d.type==='list')return d.list.map(String).includes(String(v));if(d.type==='whole')return typeof v==='number'&&Number.isInteger(v)&&v>=+d.min&&v<=+d.max;if(d.type==='decimal')return typeof v==='number'&&v>=+d.min&&v<=+d.max;return true}
+const DV_OPS=[['between','بين'],['notBetween','ليس بين'],['eq','يساوي'],['ne','لا يساوي'],['gt','أكبر من'],['lt','أقل من'],['ge','أكبر من أو يساوي'],['le','أقل من أو يساوي']];
+function dvNum(t,x){if(x==null||x==='')return NaN;if(typeof x==='number')return x;const s=String(x).trim();if(t==='date'){const m=/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/.exec(s);if(m)return Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/864e5)+25569}
+  if(t==='time'){const m=/^(\d{1,2}):(\d{2})$/.exec(s);if(m)return (+m[1]*60+ +m[2])/1440}return +s}
+function dvOk(d,v){if(!d)return true;if(v==null||v===''){return d.blank!==false}const t=d.type;if(t==='any')return true;
+  if(t==='list')return d.list.map(String).includes(String(v));
+  if(t==='custom'){try{return !!ev(d.formula)}catch(e){return false}}
+  let x;if(t==='len')x=String(v).length;else{if(typeof v!=='number')return false;x=v;if(t==='whole'&&!Number.isInteger(v))return false}
+  const a=dvNum(t,d.min),b=dvNum(t,d.max),op=d.op||'between';
+  return op==='between'?x>=a&&x<=b:op==='notBetween'?x<a||x>b:op==='eq'?x===a:op==='ne'?x!==a:op==='gt'?x>a:op==='lt'?x<a:op==='ge'?x>=a:x<=a}
 XL.dvOk=dvOk;XL.dvOf=dvOf;
 
 /* ---------- UI build ---------- */
@@ -225,8 +233,8 @@ function placeSel(){const box=$('#xselbox'),gw=$('#xgw');if(!box||!XL.sel)return
   $$('#xgw td.sel').forEach(t=>t.classList.remove('sel'));if(g.c1!==g.c2||g.r1!==g.r2)each(g,(c,r,a)=>{if(AD(c,r)!==AD(...XL.act)){const t=rect(a);if(t)t.classList.add('sel')}});
   const cb=$('#xcopybox');if(XL.clip&&XL.clip.show&&XL.clip.sheet===XL.wb.cur){const g2=XL.clip.g;const A2=rect(AD(g2.c1,g2.r1)),B2=rect(AD(g2.c2,g2.r2));if(A2&&B2){const r1=A2.getBoundingClientRect(),r2=B2.getBoundingClientRect();Object.assign(cb.style,{display:'block',left:((Math.min(r1.left,r2.left)-gr.left)/z)+'px',top:((r1.top-gr.top)/z)+'px',width:((Math.max(r1.right,r2.right)-Math.min(r1.left,r2.left))/z)+'px',height:((r2.bottom-r1.top)/z)+'px'})}}else cb.style.display='none';
   // dropdown arrow for list validation / input message
-  const d=dvOf(AD(...XL.act)),db=$('#xdvbtn'),at=rect(AD(...XL.act));db.innerHTML='';if(d&&at&&!XL.chartSel){const r0=at.getBoundingClientRect();if(d.type==='list')db.innerHTML=`<button class="dvb" data-xh="dvlist" style="left:${(r0.left-gr.left)/z-18}px;top:${(r0.top-gr.top)/z}px;height:${r0.height/z}px">▾</button>`;
-    if(d.prompt)db.innerHTML+=`<div class="dvp" style="left:${(r0.left-gr.left)/z}px;top:${(r0.bottom-gr.top)/z+4}px"><b>${esc(d.pTitle||'')}</b>${esc(d.prompt)}</div>`}}
+  const d=dvOf(AD(...XL.act)),db=$('#xdvbtn'),at=rect(AD(...XL.act));db.innerHTML='';if(d&&at&&!XL.chartSel){const r0=at.getBoundingClientRect();if(d.type==='list'&&d.inCell!==false)db.innerHTML=`<button class="dvb" data-xh="dvlist" style="left:${(r0.left-gr.left)/z-18}px;top:${(r0.top-gr.top)/z}px;height:${r0.height/z}px">▾</button>`;
+    if(d.prompt&&d.showPrompt!==false)db.innerHTML+=`<div class="dvp" style="left:${(r0.left-gr.left)/z}px;top:${(r0.bottom-gr.top)/z+4}px"><b>${esc(d.pTitle||'')}</b>${esc(d.prompt)}</div>`}}
 function agg(){const g=XL.sel;const el=$('#xsagg');if(!el||!g)return;if(g.c1===g.c2&&g.r1===g.r2){el.textContent='';return}let n=0,s=0,k=0;each(g,(c,r,a)=>{const v=val(a);if(v!=null&&v!==''){k++;if(typeof v==='number'){n++;s+=v}}});
   el.innerHTML=k>1?(n?`المتوسط: ${fmtGen(Math.round(s/n*100)/100)}&nbsp;&nbsp; `:'')+`العدد: ${k}`+(n?`&nbsp;&nbsp; المجموع: ${fmtGen(Math.round(s*100)/100)}`:''):''}
 XL.agg=()=>{const g=XL.sel;let n=0,s=0,k=0;each(g,(c,r,a)=>{const v=val(a);if(v!=null&&v!==''){k++;if(typeof v==='number'){n++;s+=v}}});return{sum:s,avg:n?s/n:0,count:k,n}};
@@ -248,9 +256,11 @@ function keepStrings(s){let out='',q=false;for(const ch of s){if(ch==='"')q=!q;o
 XL.setVal=(a,raw)=>mut(()=>setVal(a,raw));
 function commit(raw,move){const a=AD(...XL.act);const d=dvOf(a);let parsed=raw;
   if(d){const tmp={};const save=SH().cells[a];SH().cells[a]=tmp;setVal(a,raw);const nv=SH().cells[a]&&SH().cells[a].v;SH().cells[a]=save;
-    if(raw!==''&&!dvOk(d,nv)){act('dvError');showDvError(d);return false}}
+    if(!dvOk(d,nv)&&!(raw===''&&d.blank!==false)&&d.showErr!==false){act('dvError');showDvError(d,()=>{mut(()=>{setVal(a,parsed)});act('edit:'+a);if(move)moveAct(...move)});return false}}
   mut(()=>{setVal(a,parsed)});act('edit:'+a);if(move)moveAct(...move);return true}
-function showDvError(d){dialog({title:d.eTitle||'Microsoft Excel',w:380,body:`<div class="xerr"><span>⛔</span><div>${esc(d.err||'هذه القيمة لا تطابق قيود التحقق من صحة البيانات المعرّفة لهذه الخلية.')}</div></div>`,buttons:[{label:'إعادة المحاولة',pri:1,act:()=>{startEdit('')}},{label:'إلغاء',act:()=>{XL.edit=null;render()}}]})}
+function showDvError(d,accept){const st=d.style||'stop';const msg=esc(d.err||'هذه القيمة لا تطابق قيود التحقق من صحة البيانات المعرّفة لهذه الخلية.');const ic=st==='stop'?'⛔':st==='warn'?'⚠️':'ℹ️';
+  const btns=st==='stop'?[{label:'إعادة المحاولة',pri:1,act:()=>{startEdit('')}},{label:'إلغاء',act:()=>{XL.edit=null;render()}}]:st==='warn'?[{label:'نعم',pri:1,act:accept},{label:'لا',act:()=>{startEdit('')}},{label:'إلغاء',act:()=>{XL.edit=null;render()}}]:[{label:'موافق',pri:1,act:accept},{label:'إلغاء',act:()=>{XL.edit=null;render()}}];
+  dialog({title:d.eTitle||'Microsoft Excel',w:400,body:`<div class="xerr"><span>${ic}</span><div>${msg}${st==='warn'?'<br>هل تريد المتابعة؟':''}</div></div>`,buttons:btns})}
 function moveAct(dc,dr){let [c,r]=XL.act;c=Math.min(COLS,Math.max(1,c+dc));r=Math.max(1,r+dr);let guard=0;while((!colWpx(c)||!rowHpx(r))&&guard++<50){if(dc)c=Math.min(COLS,Math.max(1,c+Math.sign(dc)));if(dr)r=Math.max(1,r+Math.sign(dr));if(!dc&&!dr)break}setSel({c1:c,r1:r,c2:c,r2:r})}
 function startEdit(init){const a=AD(...XL.act);const c=cell(a);const raw=()=>{if(!c)return '';if(c.f)return c.f;if(c.v==null)return '';if(typeof c.v==='number'&&c.s&&c.s.nf==='date')return serialToDate(c.v);if(typeof c.v==='number'&&c.s&&c.s.nf==='pct')return (Math.round(c.v*1e6)/1e4)+'%';return c.v};XL.edit={a,val:init!=null?init:raw()};
   let ed=$('#xedit');if(!ed){ed=document.createElement('input');ed.id='xedit';ed.autocomplete='off';ed.dir='auto';($('#xsw')||$('#xgw')).appendChild(ed)}
@@ -408,15 +418,33 @@ function cfDlg(type){const t={gt:'أكبر من',lt:'أصغر من',eq:'يساو
    buttons:[{label:'موافق',pri:1,act:d=>{const v=d.querySelector('#xcv').value;if(v===''){return false}const k=d.querySelector('#xcs').value;const st=k==='rt'?{col:'#ff0000'}:k==='bt'?{col:'#0070c0'}:k==='rf'?{fill:'#ff7c80'}:k==='b'?{fill:'#9bc2e6'}:{fill:CF_FILL[k][0],col:CF_FILL[k][1]};
      OP.cfAdd({type,val:isNaN(+v)?v:+v,val2:d.querySelector('#xcv2')?+d.querySelector('#xcv2').value:undefined,...st,styleKey:k})}},{label:'إلغاء'}],onOpen:d=>d.querySelector('#xcv').focus()})}
 XL.dlg.cf=cfDlg;
-function dvDlg(){const d0=dvOf(AD(...XL.act))||{};dialog({title:'التحقق من صحة البيانات',w:470,body:`<div class="xdtabs"><button class="on" data-dt="s">إعدادات</button><button data-dt="p">رسالة إدخال</button><button data-dt="e">تنبيه إلى الخطأ</button></div>
-  <div data-dp="s"><label class="xrowd">السماح: <select id="dvt"><option value="any">أي قيمة</option><option value="whole">عدد صحيح</option><option value="decimal">عشري</option><option value="list">قائمة</option></select></label>
-   <div id="dvmm" class="xrowd">بين: الحد الأدنى <input id="dvmin" style="width:70px"> الحد الأقصى <input id="dvmax" style="width:70px"></div><div id="dvls" class="xrowd">المصدر: <input id="dvsrc" style="width:220px" placeholder="مثال: 38,53,60"></div></div>
-  <div data-dp="p" hidden><label class="xrowd">العنوان: <input id="dvpt" style="width:220px"></label><label class="xrowd">رسالة الإدخال: <input id="dvpm" style="width:260px"></label></div>
-  <div data-dp="e" hidden><label class="xrowd">العنوان: <input id="dvet" style="width:220px"></label><label class="xrowd">رسالة الخطأ: <input id="dvem" style="width:260px"></label></div>`,
-  buttons:[{label:'موافق',pri:1,act:d=>{const q=s=>d.querySelector(s).value;const t=q('#dvt');if(t==='any'){OP.dvSet(null);return}
-    const o={type:t,pTitle:q('#dvpt'),prompt:q('#dvpm'),eTitle:q('#dvet'),err:q('#dvem')};if(t==='list')o.list=q('#dvsrc').split(/[,،;]/).map(x=>x.trim()).filter(Boolean).map(x=>isNaN(+x)?x:+x);else{o.min=+q('#dvmin');o.max=+q('#dvmax')}OP.dvSet(o)}},{label:'مسح الكل',act:()=>OP.dvSet(null)},{label:'إلغاء'}],
-  onOpen:d=>{const t=d.querySelector('#dvt');const up=()=>{d.querySelector('#dvmm').hidden=!['whole','decimal'].includes(t.value);d.querySelector('#dvls').hidden=t.value!=='list'};t.onchange=up;
-    if(d0.type){t.value=d0.type;if(d0.list)d.querySelector('#dvsrc').value=d0.list.join(',');if(d0.min!=null){d.querySelector('#dvmin').value=d0.min;d.querySelector('#dvmax').value=d0.max}d.querySelector('#dvpt').value=d0.pTitle||'';d.querySelector('#dvpm').value=d0.prompt||'';d.querySelector('#dvet').value=d0.eTitle||'';d.querySelector('#dvem').value=d0.err||''}up();
+function dvDlg(){const d0=dvOf(AD(...XL.act))||{};const ops=DV_OPS.map(([k,t])=>`<option value="${k}">${t}</option>`).join('');
+  dialog({title:'التحقق من صحة البيانات',w:500,body:`<div class="xdtabs"><button class="on" data-dt="s">إعدادات</button><button data-dt="p">رسالة إدخال</button><button data-dt="e">تنبيه إلى الخطأ</button></div>
+  <div data-dp="s"><fieldset class="xfs"><legend>معيار التحقق من الصحة</legend>
+   <div class="xrowd"><label>السماح:<br><select id="dvt" style="width:170px"><option value="any">أية قيمة</option><option value="whole">عدد صحيح</option><option value="decimal">عدد عشري</option><option value="list">قائمة</option><option value="date">تاريخ</option><option value="time">وقت</option><option value="len">طول النص</option><option value="custom">مخصص</option></select></label>
+    <label class="xck2"><input type="checkbox" id="dvblank" checked> تجاهل الفراغ</label></div>
+   <div id="dvopw" class="xrowd"><label>البيانات:<br><select id="dvop" style="width:170px">${ops}</select></label><label class="xck2" id="dvinw"><input type="checkbox" id="dvin" checked> قائمة منسدلة داخل الخلية</label></div>
+   <div id="dvmm"><label class="xrowd"><span id="dvminl">الحد الأدنى:</span> <input id="dvmin" style="width:150px" autocomplete="off"></label><label class="xrowd" id="dvmaxw">الحد الأقصى: <input id="dvmax" style="width:150px" autocomplete="off"></label></div>
+   <label class="xrowd" id="dvls">المصدر: <input id="dvsrc" style="width:240px" placeholder="مثال: 38,53,60" autocomplete="off"></label>
+   <label class="xrowd" id="dvfw">الصيغة: <input id="dvf" style="width:240px" dir="ltr" placeholder="=A1>0" autocomplete="off"></label></fieldset>
+   <label class="xck2"><input type="checkbox" id="dvsim"> تطبيق هذه التغييرات على كافة الخلايا الأخرى ذات الإعدادات المشابهة</label></div>
+  <div data-dp="p" hidden><label class="xck2"><input type="checkbox" id="dvsp" checked> إظهار رسالة الإدخال عند تحديد الخلية</label><p class="xsub2">عند تحديد الخلية، إظهار رسالة الإدخال هذه:</p><label class="xrowd">العنوان: <input id="dvpt" style="width:260px"></label><label class="xrowd">رسالة الإدخال: <textarea id="dvpm" style="width:300px;height:60px"></textarea></label></div>
+  <div data-dp="e" hidden><label class="xck2"><input type="checkbox" id="dvse" checked> إظهار تنبيه الخطأ بعد إدخال بيانات غير صالحة</label><p class="xsub2">عند إدخال بيانات غير صالحة، إظهار تنبيه الخطأ هذا:</p>
+   <label class="xrowd">النمط: <select id="dvst"><option value="stop">إيقاف ⛔</option><option value="warn">تحذير ⚠️</option><option value="info">معلومات ℹ️</option></select></label><label class="xrowd">العنوان: <input id="dvet" style="width:260px"></label><label class="xrowd">رسالة الخطأ: <textarea id="dvem" style="width:300px;height:60px"></textarea></label></div>`,
+  buttons:[{label:'موافق',pri:1,act:d=>{const q=s=>d.querySelector(s);const t=q('#dvt').value;if(t==='any'&&!q('#dvpm').value){OP.dvSet(null);return}
+    const o={type:t,blank:q('#dvblank').checked,op:q('#dvop').value,showPrompt:q('#dvsp').checked,pTitle:q('#dvpt').value,prompt:q('#dvpm').value,showErr:q('#dvse').checked,style:q('#dvst').value,eTitle:q('#dvet').value,err:q('#dvem').value};
+    if(t==='list'){o.list=q('#dvsrc').value.split(/[,،;]/).map(x=>x.trim()).filter(Boolean).map(x=>isNaN(+x)?x:+x);if(!o.list.length){simToast('أدخل مصدر القائمة');return false}o.inCell=q('#dvin').checked}
+    else if(t==='custom'){o.formula=q('#dvf').value;if(!o.formula)return false}
+    else if(t!=='any'){const mn=q('#dvmin').value,mx=q('#dvmax').value;if(mn===''||(['between','notBetween'].includes(o.op)&&mx===''))
+      {simToast('أدخل القيم المطلوبة');return false}o.min=['date','time'].includes(t)?mn:+mn;o.max=['date','time'].includes(t)?mx:+mx}
+    OP.dvSet(o);if(q('#dvsim').checked&&d0.rng){mut(()=>{const x=SH().dv.find(z=>z.rng===d0.rng);if(x)Object.assign(x,o)})}}},{label:'إلغاء'},{label:'مسح الكل',act:()=>OP.dvSet(null)}],
+  onOpen:d=>{const q=s=>d.querySelector(s);const t=q('#dvt'),op=q('#dvop');
+    const up=()=>{const v=t.value,num=['whole','decimal','date','time','len'].includes(v);q('#dvopw').hidden=!(num||v==='list');op.style.display=num?'':'none';op.parentElement.style.display=num?'':'none';q('#dvinw').hidden=v!=='list';
+      const two=['between','notBetween'].includes(op.value);q('#dvmm').hidden=!num;q('#dvmaxw').hidden=!two;q('#dvminl').textContent=two?'الحد الأدنى:':{eq:'القيمة:',ne:'القيمة:',gt:'الحد الأدنى:',ge:'الحد الأدنى:',lt:'الحد الأقصى:',le:'الحد الأقصى:'}[op.value];
+      const ph=v==='date'?'2026/01/01':v==='time'?'08:00':'';q('#dvmin').placeholder=ph;q('#dvmax').placeholder=ph;q('#dvls').hidden=v!=='list';q('#dvfw').hidden=v!=='custom';q('#dvblank').disabled=v==='any'};
+    t.onchange=up;op.onchange=up;
+    if(d0.type){t.value=d0.type;op.value=d0.op||'between';if(d0.list)q('#dvsrc').value=d0.list.join(',');if(d0.min!=null){q('#dvmin').value=d0.min;q('#dvmax').value=d0.max??''}if(d0.formula)q('#dvf').value=d0.formula;q('#dvblank').checked=d0.blank!==false;q('#dvin').checked=d0.inCell!==false;
+      q('#dvsp').checked=d0.showPrompt!==false;q('#dvpt').value=d0.pTitle||'';q('#dvpm').value=d0.prompt||'';q('#dvse').checked=d0.showErr!==false;q('#dvst').value=d0.style||'stop';q('#dvet').value=d0.eTitle||'';q('#dvem').value=d0.err||''}up();
     d.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{d.querySelectorAll('[data-dt]').forEach(x=>x.classList.toggle('on',x===b));d.querySelectorAll('[data-dp]').forEach(p=>p.hidden=p.dataset.dp!==b.dataset.dt)})}});act('dvDlg')}
 XL.dlg.dv=dvDlg;
 function sortDlg(){const g=region();if(!g){simToast('حدّد خلية داخل الجدول أولًا');return}const opts=[];for(let c=g.c1;c<=g.c2;c++)opts.push(`<option value="${c}">${esc(g.hdr?fmtGen(val(AD(c,g.r1))):'العمود '+L(c))}</option>`);
