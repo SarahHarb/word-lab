@@ -332,6 +332,37 @@ const CO3=PIC({t:'فاصل العمود',goalImg:'img/m-col3.png',skills:['فو�
   Q('بلا أسطر فارغة زائدة',()=>!paras().some(p=>!p.textContent.trim()&&!p.querySelector('.obj,img')),()=>paras().find(p=>!p.textContent.trim())||firstBody(),'حذف الأسطر الفارغة التي أضفتها بـ Enter'),
   Q('ما زال في عمودين',()=>S.page.cols==='2',()=>firstBody(),'تخطيط ← أعمدة ← اثنان','columns',{mi:['columns','2','اثنان']})]});
 
+/* ---------- المقاطع: عمود واحد ثم عمودان ثم ثلاثة في نفس الصفحة ---------- */
+const SECT_T='وضع الأداء الوظيفي المخفّض، في هذا الوضع، لن تتمكن من إنشاء مستندات جديدة، وقد يتم تعطيل الوظائف الإضافية. لن يصيب ملفات أوفيس الموجودة أي ضرر عندما يكون المنتج في وضع الأداء الوظيفي المخفّض.';
+const SECT_H=t=>`<p style="text-align:center"><b>${t}</b></p>`;
+const sBlk=t=>[...doc.querySelectorAll('.pg-body p,.pg-body h1,.pg-body h2')].filter(b=>fuzzyHas(b.textContent,t));
+const sHd=t=>sBlk(t).find(b=>b.textContent.trim()===t)||null;
+const sNth=k=>[...doc.querySelectorAll('.pg-body p')].filter(b=>!b.closest('.secbrk')&&b.textContent.includes(k));
+const cbk=b=>!!b&&(b.style.breakBefore==='column');
+/* المقطع الذي فيه فقرة الجزء رقم i (بعد العنوان i) */
+const allB=()=>[...doc.querySelectorAll('.pg-body p,.pg-body h1,.pg-body h2')].filter(b=>!b.parentElement.closest('p,h1,h2,li,td'));
+const nextBlk=h=>{const A=allB();const i=A.indexOf(h);return i>=0?A[i+1]||null:null};
+const partSec=i=>{const n=nextBlk(sHd(['عمود واحد','عمودان','ثلاثة أعمدة','عمودان بخط فاصل'][i]));return n?secOf(n)||'body':null};
+const partBlocks=i=>{const s=partSec(i);if(!s||s==='body')return[];return [...s.children].filter(b=>!/^(عمود واحد|عمودان|ثلاثة أعمدة|عمودان بخط فاصل)$/.test(b.textContent.trim()))};
+const hdOne=t=>{const h=sHd(t);return !!h&&secCols(h)==='1'};
+const CO4=PIC({t:'المقاطع: عمود واحد وعمودان وثلاثة في صفحة واحدة',goalImg:'img/m-col4.png',skills:['فواصل ← فاصل مقطعي: مستمر','أعمدة لكل مقطع','فواصل ← عمود','المزيد من الأعمدة ← تطبيق على النص المحدد','خط فاصل بين الأعمدة'],
+ intro:'الأعمدة تُطبَّق على «المقطع» كله. ليكون في نفس الصفحة جزء بعمود واحد وجزء بعمودين وجزء بثلاثة: فصل الأجزاء بـ «فاصل مقطعي (مستمر)».\n• العناوين تبقى بعمود واحد في الوسط.\n• «فاصل أعمدة» ينقل ما بعده إلى العمود التالي.\n• طريقة أسرع: تحديد الفقرة ← أعمدة ← اثنان، فيُدرج Word الفاصلين تلقائيًا.',
+ setup:{html:SECT_H('عمود واحد')+`<p>${SECT_T}</p>`+SECT_H('عمودان')+`<p>${SECT_T}</p>`+SECT_H('ثلاثة أعمدة')+`<p>${SECT_T}</p>`+SECT_H('عمودان بخط فاصل')+`<p>${PLONG} ${PLONG2}</p>`},
+ reqs:[
+  Q('الجزء الأول: عمود واحد',()=>{const s=partSec(0);return !!s&&hdOne('عمود واحد')&&(s==='body'?S.page.cols==='1':s.dataset.cols==='1')&&!!doc.querySelector('.secbrk')},()=>sHd('عمودان'),'النقر في أول عنوان «عمودان» ← تخطيط ← فواصل ← مستمر','breaks',{demo:[{caret:'عمودان',say:'النقر في أول عنوان «عمودان»'},{cmd:'sectionBreak',arg:'cont',say:'فواصل ← فاصل مقطعي: مستمر'}]}),
+  Q('الجزء الثاني: عمودان (والعنوان فوقهما بعرض الصفحة)',()=>{const s=partSec(1);return !!s&&s!=='body'&&s.dataset.cols==='2'&&hdOne('عمودان')&&!s.textContent.includes('ثلاثة أعمدة')},()=>sNth('وضع الأداء')[1]||sHd('عمودان'),'النقر في أول فقرة الجزء الثاني ← فواصل ← مستمر، والنقر في أول «ثلاثة أعمدة» ← فواصل ← مستمر، ثم النقر في الفقرة ← أعمدة ← اثنان','columns',
+   {demo:[{caret:'ثلاثة أعمدة',say:'النقر في أول عنوان «ثلاثة أعمدة»'},{cmd:'sectionBreak',arg:'cont',say:'فاصل مقطعي: مستمر (نهاية الجزء الثاني)'},{js:async()=>{const p=nextBlk(sHd('عمودان'));if(p){await APL.showAt(p);placeCaretIn(p,true);S.range=curRange()}},say:'النقر في أول الفقرة'},{cmd:'sectionBreak',arg:'cont',say:'فاصل مقطعي: مستمر (بداية الجزء الثاني)'},{cmd:'columns',arg:'2',say:'أعمدة ← اثنان (للمقطع الحالي فقط)'}]}),
+  Q('الجزء الثاني: «لن يصيب…» يبدأ العمود الثاني (فاصل أعمدة)',()=>{const b=partBlocks(1);return partSec(1)?.dataset?.cols==='2'&&b.length>=2&&b.some(x=>cbk(x)&&x.textContent.trim().startsWith('لن يصيب'))},()=>partBlocks(1)[0],'النقر قبل «لن يصيب» ← تخطيط ← فواصل ← عمود','breaks',
+   {demo:[{js:async()=>{const p=partBlocks(1)[0];if(!p)return;const tw=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);let n;while(n=tw.nextNode()){const i=n.data.indexOf('لن يصيب');if(i>=0){await APL.showAt(p);const r=document.createRange();r.setStart(n,i);r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r);S.range=r.cloneRange();return}}},say:'النقر قبل «لن يصيب»'},{cmd:'colBreak',say:'فواصل ← عمود'}]}),
+  Q('الجزء الثالث: ثلاثة أعمدة',()=>{const s=partSec(2);return !!s&&s!=='body'&&s.dataset.cols==='3'&&hdOne('ثلاثة أعمدة')&&!s.textContent.includes('عمودان بخط فاصل')},()=>sNth('وضع الأداء')[2]||sHd('ثلاثة أعمدة'),'تحديد فقرة الجزء الثالث ← تخطيط ← أعمدة ← ثلاثة (يُدرج Word فاصلَي المقطع تلقائيًا)','columns',
+   {demo:[{js:async()=>{const p=nextBlk(sHd('ثلاثة أعمدة'));if(!p)return;await APL.showAt(p);const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r);S.range=r.cloneRange()},say:'تحديد فقرة الجزء الثالث'},{cmd:'columns',arg:'3',say:'أعمدة ← ثلاثة: يُدرج فاصلا المقطع حول التحديد'}]}),
+  Q('الجزء الثالث: فاصلا أعمدة قبل «مستندات جديدة» وقبل «الموجودة»',()=>{const b=partBlocks(2);return partSec(2)?.dataset?.cols==='3'&&b.filter(cbk).length>=2&&b.some(x=>cbk(x)&&x.textContent.trim().startsWith('مستندات'))&&b.some(x=>cbk(x)&&x.textContent.trim().startsWith('الموجودة'))},()=>partBlocks(2)[0],'النقر قبل «مستندات جديدة» ← فواصل ← عمود، ثم النقر قبل «الموجودة» ← فواصل ← عمود','breaks',
+   {demo:['مستندات جديدة','الموجودة أي'].flatMap(w=>[{js:async()=>{for(const p of partBlocks(2)){const tw=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);let n;while(n=tw.nextNode()){const i=n.data.indexOf(w);if(i>=0){await APL.showAt(p);const r=document.createRange();r.setStart(n,i);r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r);S.range=r.cloneRange();return}}}},say:'النقر قبل «'+w.split(' ')[0]+'»'},{cmd:'colBreak',say:'فواصل ← عمود'}])}),
+  Q('الجزء الرابع: عمودان بينهما خط فاصل',()=>{const s=partSec(3);return !!s&&s!=='body'&&s.dataset.cols==='2'&&s.classList.contains('cl')&&hdOne('عمودان بخط فاصل')},()=>sBlk('البحر الميت')[0]||sHd('عمودان بخط فاصل'),'تحديد فقرة الجزء الرابع ← أعمدة ← المزيد من الأعمدة... ← اثنان ← ✓ خط فاصل ← تطبيق على: النص المحدد ← موافق','columns',
+   {demo:[{sel:'البحر الميت',selTo:'المدن الفلسطينية.',say:'تحديد فقرة الجزء الرابع'},{cmd:'colMore',say:'أعمدة ← المزيد من الأعمدة...'},{click:()=>$('#dlgs .colpre[data-n="2"]'),say:'اختيار «اثنان»'},{click:'#colLn',say:'✓ خط فاصل بين الأعمدة'},{js:async()=>{const s=$('#colAp');if(s){s.value='sel';s.dispatchEvent(new Event('change'))}},say:'تطبيق على: النص المحدد'},{click:'#dlgs .df .pri',say:'موافق'}]})]});
+CO4.reqs[1].need=[0];CO4.reqs[2].need=[1];CO4.reqs[4].need=[3];
+CO4.reqs[1].fixFn=()=>{const s=partSec(1);if(s&&s!=='body'&&s.dataset.cols==='2'&&!hdOne('عمودان'))return 'العنوان «عمودان» صار داخل العمودين. فاصل المقطع يجب أن يكون بعد العنوان، في أول الفقرة.';if(s==='body'&&S.page.cols!=='1')return 'تغيّر المستند كله. الأعمدة تُطبَّق على المقطع: إدراج فاصلَي مقطع مستمرين حول الجزء أولًا (أو تحديد الفقرة قبل اختيار الأعمدة).';return null};
+
 /* «أرني أين» لنافذة التاريخ */
 function DATE_PATH(fmt,lang='ar'){const opn=()=>!!$('#dlgs.show #dtlang');return [
  {el:()=>paras()[0],say:'النقر في آخر سطر التاريخ',done:()=>{const r=S.range;return !!r&&paras()[0]?.contains(r.startContainer)||opn()}},
@@ -660,9 +691,9 @@ const MORE_PICS={
  t11:[['WordArt',[WA1,WA2,WA3]]],
  t6:[['الرأس والتذييل',[HF1,HF2,HF6,HF5]],['ترقيم الصفحات',[HF3,HF4]]],
  t8:[['الرموز',[SY1,SY2]],['التاريخ',[DT1,DT2]],['المعادلات',[EQ1,EQ2,EQ3]]],
- t9:[['الأعمدة',[CO1,CO2,CO3]]],
+ t9:[['الأعمدة',[CO1,CO2,CO3,CO4]]],
 };
-const MORE_IMG={IM1:'m-pic1',IM2:'m-pic2',IM3:'m-pic3',IM4:'m-pic4',IM5:'m-pic5',IM6:'m-pic6',IM7:'m-pic7',IM8:'m-pic8',IM9:'m-pic9',SH1:'m-shp1',SH2:'m-shp2',SH3:'m-shp3',SH4:'m-shp4',SH5:'m-shp5',SH6:'m-shp6',SW1:'m-sw1',SW2:'m-sw2',SW3:'m-sw3',WA1:'m-wa1',WA2:'m-wa2',WA3:'m-wa3',HF1:'m-hf1',HF2:'m-hf2',HF3:'m-hf3',HF4:'m-hf4',HF5:'m-hf5',HF6:'m-hf6',SY1:'m-sym1',SY2:'m-sym2',DT1:'m-date1',DT2:'m-date2',EQ1:'m-eq1',EQ2:'m-eq2',EQ3:'m-eq3',CO1:'m-col1',CO2:'m-col2',CO3:'m-col3'};
+const MORE_IMG={IM1:'m-pic1',IM2:'m-pic2',IM3:'m-pic3',IM4:'m-pic4',IM5:'m-pic5',IM6:'m-pic6',IM7:'m-pic7',IM8:'m-pic8',IM9:'m-pic9',SH1:'m-shp1',SH2:'m-shp2',SH3:'m-shp3',SH4:'m-shp4',SH5:'m-shp5',SH6:'m-shp6',SW1:'m-sw1',SW2:'m-sw2',SW3:'m-sw3',WA1:'m-wa1',WA2:'m-wa2',WA3:'m-wa3',HF1:'m-hf1',HF2:'m-hf2',HF3:'m-hf3',HF4:'m-hf4',HF5:'m-hf5',HF6:'m-hf6',SY1:'m-sym1',SY2:'m-sym2',DT1:'m-date1',DT2:'m-date2',EQ1:'m-eq1',EQ2:'m-eq2',EQ3:'m-eq3',CO1:'m-col1',CO2:'m-col2',CO3:'m-col3',CO4:'m-col4'};
 Object.assign(MORE_IMG,{TXT_HW:'m-hw',MK1:'m-mk1',RD1:'m-rd1',SL1:'m-sl1',SL2:'m-sl2',PG1:'m-pg1',PG2:'m-pg2',PG3:'m-pg3',LS1:'m-ls1',LS2:'m-ls2',LS3:'m-ls3',LS4:'m-ls4',LS5:'m-ls5',TX1:'m-tx1',TX2:'m-tx2',TX3:'m-tx3',TX4:'m-tx4',TX5:'m-tx5',TX6:'m-tx6',TX7:'m-tx7',TX8:'m-tx8',TX9:'m-tx9',TX10:'m-tx10',TX11:'m-tx11',TX12:'m-tx12',BA0:'m-b0',BA1:'m-b1',BA2:'m-b2',BA3:'m-b3',BA4:'m-b4',BA5:'m-b5',BA6:'m-b6',BA7:'m-b7'});
 var MORE_PICS_T2;
 (function(){
